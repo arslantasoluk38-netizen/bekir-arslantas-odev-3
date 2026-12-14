@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KampüsPaylaş — Kitap ve Kutu Oyunu Paylaşım Panosu</title>
+  <link rel="icon" href="data:," />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --badge-bg: #eff6ff;
+      --badge-text: #1d4ed8;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #ffffff;
+      padding: 24px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.15);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .counter-pill {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    header p {
+      color: #dbeafe;
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      header {
+        padding: 20px 16px;
+      }
+      header h1 {
+        font-size: 1.35rem;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .panel h2 {
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 84px;
+    }
+
+    button.btn-primary {
+      width: 100%;
+      padding: 12px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button.btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      display: none;
+    }
+
+    .status-box.success {
+      display: block;
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .status-box.error {
+      display: block;
+      background: var(--error-bg);
+      color: var(--error-text);
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .btn-refresh {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-refresh:hover {
+      background: #e2e8f0;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .item-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fcfdff;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .item-date {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .item-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .item-desc {
+      font-size: 0.92rem;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+
+    .item-owner {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <h1>KampüsPaylaş</h1>
+        <span class="counter-pill" id="toplamSayac">Yükleniyor...</span>
+      </div>
+      <p>Üniversite öğrencileri arası ücretsiz ders kitabı, roman ve kutu oyunu paylaşım panosu.</p>
+    </header>
+
+    <main class="layout">
+      <section class="panel">
+        <h2>Yeni Paylaşım Ekle</h2>
+        <form id="paylasimForm">
+          <div class="form-group">
+            <label for="takmaAd">Takma Adınız</label>
+            <input type="text" id="takmaAd" maxlength="40" placeholder="Örn: GezginOkur21" required />
+          </div>
+
+          <div class="form-group">
+            <label for="kategori">Kategori</label>
+            <select id="kategori" required>
+              <option value="Ders Kitabı">Ders Kitabı</option>
+              <option value="Roman">Roman</option>
+              <option value="Kutu Oyunu">Kutu Oyunu</option>
+              <option value="Diğer">Diğer</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="esyaAdi">Kitap veya Oyun Adı</label>
+            <input type="text" id="esyaAdi" maxlength="80" placeholder="Örn: İktisada Giriş 1 veya UNO" required />
+          </div>
+
+          <div class="form-group">
+            <label for="aciklama">Teslim Noktası ve Açıklama</label>
+            <textarea id="aciklama" maxlength="240" placeholder="Örn: Hafta içi kütüphane önünde ödünç verebilirim." required></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary" id="gonderBtn">Panoya Ekle</button>
+          <div id="durumMesaji" class="status-box" role="status"></div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="list-header">
+          <h2>Güncel Paylaşımlar</h2>
+          <button type="button" class="btn-refresh" id="yenileBtn">Yenile</button>
+        </div>
+        <div id="paylasimListesi" class="cards-grid">
+          <div class="empty-state">Paylaşımlar yükleniyor...</div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Gizlilik Notu: Güvenliğiniz için lütfen telefon numarası, T.C. kimlik no veya açık adres gibi gerçek kişisel veriler paylaşmayınız.
+    </footer>
+  </div>
+
+  <script>
+    // Kendi Supabase Project URL ve Publishable anahtarınızı aşağıdaki tırnakların içine yapıştırın:
+    const SUPABASE_URL = "https://ddugeugulpsnwbipznst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_IecJfQfNtRqlHYAY-Ednrg_ecK6IV33";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const form = document.getElementById("paylasimForm");
+    const gonderBtn = document.getElementById("gonderBtn");
+    const yenileBtn = document.getElementById("yenileBtn");
+    const durumMesaji = document.getElementById("durumMesaji");
+    const paylasimListesi = document.getElementById("paylasimListesi");
+    const toplamSayac = document.getElementById("toplamSayac");
+
+    function mesajGoster(metin, tur) {
+      durumMesaji.textContent = metin;
+      durumMesaji.className = "status-box " + tur;
+    }
+
+    function tarihFormatla(isoTarih) {
+      if (!isoTarih) return "";
+      const tarih = new Date(isoTarih);
+      return tarih.toLocaleDateString("tr-TR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function kartOlustur(kayit) {
+      const kart = document.createElement("article");
+      kart.className = "item-card";
+
+      const ust = document.createElement("div");
+      ust.className = "item-top";
+
+      const rozet = document.createElement("span");
+      rozet.className = "badge";
+      rozet.textContent = kayit.kategori;
+
+      const tarih = document.createElement("span");
+      tarih.className = "item-date";
+      tarih.textContent = tarihFormatla(kayit.created_at);
+
+      ust.appendChild(rozet);
+      ust.appendChild(tarih);
+
+      const baslik = document.createElement("h3");
+      baslik.className = "item-title";
+      baslik.textContent = kayit.esya_adi;
+
+      const aciklama = document.createElement("p");
+      aciklama.className = "item-desc";
+      aciklama.textContent = kayit.aciklama;
+
+      const sahip = document.createElement("div");
+      sahip.className = "item-owner";
+      sahip.textContent = "Paylaşan: " + kayit.takma_ad;
+
+      kart.appendChild(ust);
+      kart.appendChild(baslik);
+      kart.appendChild(aciklama);
+      kart.appendChild(sahip);
+
+      return kart;
+    }
+
+    async function paylasimlariYukle() {
+      const { data, error } = await sb
+        .from("paylasimlar")
+        .select("id, takma_ad, kategori, esya_adi, aciklama, created_at")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Veri çekme hatası:", error.message);
+        paylasimListesi.replaceChildren();
+        const hataDiv = document.createElement("div");
+        hataDiv.className = "empty-state";
+        hataDiv.textContent = "Paylaşımlar yüklenemedi: " + error.message;
+        paylasimListesi.appendChild(hataDiv);
+        toplamSayac.textContent = "0 Paylaşım";
+        return;
+      }
+
+      toplamSayac.textContent = data.length + " Aktif Paylaşım";
+      paylasimListesi.replaceChildren();
+
+      if (data.length === 0) {
+        const bosDiv = document.createElement("div");
+        bosDiv.className = "empty-state";
+        bosDiv.textContent = "Henüz paylaşım yok. İlk kitabı veya kutu oyununu sen ekle!";
+        paylasimListesi.appendChild(bosDiv);
+        return;
+      }
+
+      data.forEach((kayit) => {
+        paylasimListesi.appendChild(kartOlustur(kayit));
+      });
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const takma_ad = document.getElementById("takmaAd").value.trim();
+      const kategori = document.getElementById("kategori").value;
+      const esya_adi = document.getElementById("esyaAdi").value.trim();
+      const aciklama = document.getElementById("aciklama").value.trim();
+
+      if (!takma_ad || !esya_adi || !aciklama) {
+        mesajGoster("Lütfen tüm alanları doldurun.", "error");
+        return;
+      }
+
+      gonderBtn.disabled = true;
+      gonderBtn.textContent = "Ekleniyor...";
+
+      const { error } = await sb
+        .from("paylasimlar")
+        .insert([{ takma_ad, kategori, esya_adi, aciklama }]);
+
+      gonderBtn.disabled = false;
+      gonderBtn.textContent = "Panoya Ekle";
+
+      if (error) {
+        console.error("Veri ekleme hatası:", error.message);
+        mesajGoster("Kayıt eklenemedi: " + error.message, "error");
+        return;
+      }
+
+      form.reset();
+      mesajGoster("Paylaşımınız panoya başarıyla eklendi!", "success");
+      await paylasimlariYukle();
+    });
+
+    yenileBtn.addEventListener("click", paylasimlariYukle);
+    paylasimlariYukle();
+  </script>
+</body>
+</html>
